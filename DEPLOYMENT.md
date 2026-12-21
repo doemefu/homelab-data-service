@@ -509,7 +509,7 @@ A token without `netmon:read` must get 403.
 | `ImagePullBackOff` on `main-20260923T000000` | Expected until Flux writes the first real tag (step 6). If it persists, check GHCR visibility (step 3) and the Flux deploy key and ruleset (step 4). |
 | Startup fails with `FlywayValidateException` | A merged migration was edited, or migrations were merged out of order |
 | Every API call answers 500 `code=internal` | auth-service JWKS unreachable (`[auth] token validation unavailable` in the log) |
-| 401 for a fresh furchert-ch token | Wrong `JWT_ISSUER`, or the token was minted by another auth-service instance or key |
+| 401 for a fresh furchert-ch token | Wrong `JWT_ISSUER`, the token was minted by another auth-service instance or key, or its `aud` does not contain a value of `spring.security.oauth2.resourceserver.jwt.audiences` (`furchert-ch`) |
 | 403 for a furchert-ch token | Token lacks `netmon:read`: the client migration from homelab-auth-service PR #95 (Flyway V6) is not applied, or the scope was not requested |
 | `/status`: `cloudflare-*` with `lastErrorCode=credentials` | `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ZONE_ID` empty (Secret keys missing, or pod not restarted after playbook 59), token revoked/expired, or the token lacks Analytics:Read (firewall events may also need Firewall Services:Read, §4.2) |
 | `/status`: `cloudflare-*` with `lastErrorCode=upstream` | Cloudflare 5xx/unreachable, or GraphQL `errors[]` — the WARN log line `[cloudflare] GraphQL errors: … first=…` names the problem (typically a field not available on the plan) |
