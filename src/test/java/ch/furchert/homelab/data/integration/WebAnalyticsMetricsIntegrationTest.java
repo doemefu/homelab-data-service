@@ -37,7 +37,9 @@ class WebAnalyticsMetricsIntegrationTest extends AbstractIntegrationTest {
         // WA-5 gauges: registered at startup (raw table bytes after the first measurement at ApplicationReady).
         assertThat(scrape).containsPattern("(?m)^webanalytics_ingest_capped 0\\.0$")
                 .containsPattern("(?m)^webanalytics_events_today [0-9.E]+$")
-                .containsPattern("(?m)^webanalytics_raw_table_bytes [1-9][0-9.E]*$");
+                .containsPattern("(?m)^webanalytics_raw_table_bytes [1-9][0-9.E]*$")
+                // NaN or a timestamp, depending on what the shared context has stored; never 0.
+                .containsPattern("(?m)^webanalytics_last_event_timestamp_seconds (NaN|[1-9][0-9.E]*)$");
         // Every webanalytics series carries no label other than reason.
         List<String> lines = scrape.lines().filter(l -> l.startsWith("webanalytics_")).toList();
         assertThat(lines).allSatisfy(l -> assertThat(l.replaceAll("reason=\"[a-z_]+\"", ""))
