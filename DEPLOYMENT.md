@@ -29,6 +29,8 @@ GitHub Actions `Build and Push` (`.github/workflows/build.yml`) runs on every pu
 
 No `latest` tag is published.
 
+A push whose commits since the last successful run change only root `*.md` files, `docs/`, `.claude/`, `k8s/`, `LICENSE`, issue templates, `dependabot.yml` or the CI and CodeQL workflows runs the tests but builds no image, so nothing restarts (`.github/scripts/image_build_needed.py`, #86). To force a build: `gh workflow run build.yml --ref main`.
+
 The push job runs only on `main` (job-level branch guard). The QEMU (`tonistiigi/binfmt`) and BuildKit (`moby/buildkit`) images it uses are pinned by tag and index digest in `build.yml`; Dependabot does not track them, so bump tag and digest together by hand. Pull requests build the image for `linux/amd64` without pushing (`ci.yml`, job `image`), and the `pin-check` job rejects any action that is not pinned by full commit SHA.
 
 ## Bootstrap sequence (NM-0) — completed 2026-09-23
