@@ -38,7 +38,7 @@ class IngestGaugesTest {
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final WebAnalyticsProperties properties = new WebAnalyticsProperties(
-            new WebAnalyticsProperties.Api(List.of("furchert-ch"), List.of("furchert-ch")), ZoneId.of("Europe/Zurich"),
+            ZoneId.of("Europe/Zurich"),
             new WebAnalyticsProperties.Coverage(null));
     private final IngestCaps caps = new IngestCaps(clock, properties);
     private final IngestActivity activity = new IngestActivity(caps);

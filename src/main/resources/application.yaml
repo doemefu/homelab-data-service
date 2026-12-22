@@ -25,10 +25,9 @@ spring:
           # (docs/060 §7.5).
           jwk-set-uri: ${JWKS_URI:http://localhost:8080/oauth2/jwks}
           issuer-uri: ${JWT_ISSUER:https://auth.furchert.ch}
-          # Only tokens issued to furchert-ch are accepted, on both APIs (#25). Interim: auth-service sets aud to the
-          # requesting client's id, not to a resource audience (doemefu/homelab-auth-service#101). A comma-separated
-          # list accepts any of its values: add the new audience here BEFORE auth-service starts to issue it.
-          audiences: furchert-ch
+          # docs/054: both APIs accept only tokens issued for this service. An identifier, not a URL that is called;
+          # compared exactly.
+          audiences: https://data.furchert.ch
 
   # docs/060 §4.1: every collector runs on the Boot-managed scheduler.
   task:
@@ -52,9 +51,6 @@ management:
         include: health,info,prometheus
 
 netmon:
-  api:
-    # docs/060 §7.5 (v1): only these token subjects may read /api/netmon/**.
-    allowed-clients: [ furchert-ch ]
   collectors:
     # docs/100 §7.5 gate N1: ships disabled. A collector without an entry is enabled, so this line is required.
     # Enable only after doemefu/homelab#350 is merged and the owner ran playbook 41_monitoring.yml, with
@@ -84,11 +80,6 @@ netmon:
     client-secret: ${AUTH_CLIENT_SECRET:}
 
 webanalytics:
-  api:
-    # docs/100 §6.1, §11: only these token subjects may write /api/webanalytics/events.
-    write-clients: [ furchert-ch ]
-    # docs/100 §8.1, §11: only these token subjects may read GET /api/webanalytics/*.
-    read-clients: [ furchert-ch ]
   # docs/100 §7.2, §11: day boundaries of daily_ingest_stats and daily_enquiries.
   timezone: Europe/Zurich
   # docs/100 §8.2, §11 (rev 3.5): the first day of tracked traffic (/coverage baselineFrom), YYYY-MM-DD. Empty until

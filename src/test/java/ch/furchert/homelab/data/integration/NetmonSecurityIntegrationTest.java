@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * docs/060 §7.5 (v1): /api/netmon/** needs SCOPE_netmon:read AND sub in netmon.api.allowed-clients.
+ * docs/060 §7.5, docs/054: /api/netmon/** needs this service's audience and SCOPE_netmon:read.
  * Every token here is a real RS256 JWT verified against the test JWKS.
  */
 class NetmonSecurityIntegrationTest extends AbstractIntegrationTest {
@@ -76,19 +76,10 @@ class NetmonSecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void adminRoleForAllowedSubjectWithoutScope_is403() throws Exception {
+    void adminRoleWithoutScope_is403() throws Exception {
         String token = TestJwks.token(c -> c.claim("role", "ADMIN").claim("scope", List.of("openid")));
         mockMvc.perform(get(STATUS).header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void netmonScopeForForeignClient_is403() throws Exception {
-        // The audience passes (a foreign one is a 401, AudienceIntegrationTest), so the sub allowlist decides.
-        String token = TestJwks.token(c -> c.subject("grafana"));
-        mockMvc.perform(get(STATUS).header("Authorization", "Bearer " + token))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("forbidden"));
     }
 
     @Test

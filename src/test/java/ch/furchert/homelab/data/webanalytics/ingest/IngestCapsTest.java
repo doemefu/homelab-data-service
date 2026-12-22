@@ -31,8 +31,7 @@ class IngestCapsTest {
     }
 
     static WebAnalyticsProperties properties(int daily, int hourly, int visitor) {
-        return new WebAnalyticsProperties(new WebAnalyticsProperties.Api(List.of("furchert-ch"), List.of("furchert-ch")),
-                ZoneId.of("Europe/Zurich"), new WebAnalyticsProperties.Coverage(null),
+        return new WebAnalyticsProperties(ZoneId.of("Europe/Zurich"), new WebAnalyticsProperties.Coverage(null),
                 new WebAnalyticsProperties.Ingest(daily, hourly, visitor), new WebAnalyticsProperties.Retention(396));
     }
 

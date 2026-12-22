@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * docs/100 §6.1: /api/webanalytics/** needs SCOPE_analytics:write AND sub in webanalytics.api.write-clients AND no
+ * docs/100 §6.1, docs/054: /api/webanalytics/** needs this service's audience AND SCOPE_analytics:write AND no
  * ROLE_* authority. Every token here is a real RS256 JWT verified against the test JWKS.
  */
 class WebAnalyticsSecurityIntegrationTest extends AbstractIntegrationTest {
@@ -64,13 +64,6 @@ class WebAnalyticsSecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void writeScopeForForeignClient_is403() throws Exception {
-        // The audience passes (a foreign one is a 401, AudienceIntegrationTest), so the sub allowlist decides.
-        assertForbidden(postWith(TestJwks.token(c -> c.subject("grafana")
-                .claim("scope", List.of("analytics:write")))));
-    }
-
-    @Test
     void adminUserTokenWithWriteScope_is403() throws Exception {
         assertForbidden(postWith(TestJwks.token(c -> c.subject("dominic")
                 .claim("role", "ADMIN")
@@ -78,7 +71,7 @@ class WebAnalyticsSecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void roleBearingTokenForTheAllowedSubject_is403() throws Exception {
+    void roleBearingClientToken_is403() throws Exception {
         // A user named like the client (auth-service#143) still carries a role claim.
         assertForbidden(postWith(TestJwks.token(c -> c.claim("role", "ADMIN")
                 .claim("scope", List.of("analytics:write")))));

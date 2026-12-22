@@ -64,7 +64,7 @@ class CollectorStatusServiceTest {
     }
 
     private CollectorStatusService service(MutableClock clock, Map<String, NetmonProperties.Collector> toggles) {
-        NetmonProperties properties = new NetmonProperties(new NetmonProperties.Api(List.of("furchert-ch")), toggles);
+        NetmonProperties properties = new NetmonProperties(toggles);
         return new CollectorStatusService(
                 List.of(collector("retention", Duration.ofDays(1)), collector("lan", Duration.ofMinutes(15))),
                 repository, properties, clock);

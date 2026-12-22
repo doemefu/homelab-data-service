@@ -320,7 +320,7 @@ UPDATE webanalytics.rollup_day SET final = false WHERE day BETWEEN DATE '2026-11
   value: "500"
 ```
 
-**(5) Stop analytics ingest on the data side.** Prefer furchert-ch's kill switch `ANALYTICS_COLLECT_ENABLED=false` (its repo's DEPLOYMENT), which stops collection at the source. On this side set `WEBANALYTICS_INGEST_DAILYCAP` to `"0"` as in (4): every batch with analytics events gets the capped 429, while goals, enquiries and `DELETE /visitors/{id}` keep working. Side effects: `webanalytics_ingest_capped` is 1 all day, so `WebAnalyticsIngestCapped` fires, and every such day counts in `/coverage.dataQuality.cappedDays`. Do not empty `webanalytics.api.write-clients` for this: it would also block erasure.
+**(5) Stop analytics ingest on the data side.** Prefer furchert-ch's kill switch `ANALYTICS_COLLECT_ENABLED=false` (its repo's DEPLOYMENT), which stops collection at the source. On this side set `WEBANALYTICS_INGEST_DAILYCAP` to `"0"` as in (4): every batch with analytics events gets the capped 429, while goals, enquiries and `DELETE /visitors/{id}` keep working. Side effects: `webanalytics_ingest_capped` is 1 all day, so `WebAnalyticsIngestCapped` fires, and every such day counts in `/coverage.dataQuality.cappedDays`.
 
 ### Troubleshooting (WA-5)
 
@@ -489,6 +489,7 @@ A token without `netmon:read` must get 403.
 
 ## Rollback
 
+- **Rollback floor (`docs/054-access-token-audiences.md` §4 in the `homelab` repo):** while this service requires `aud` = `https://data.furchert.ch`, auth-service must not go back behind the release that issues it, not even for an unrelated reason: tokens would lose the name and every API call would answer 401. If it cannot be avoided, revert the data-service change first, wait until that is live (new pod ready, old one gone), then revert auth-service. Reverting data-service alone is safe at any time: the client id stays in `aud`.
 - Code: revert the image tag commit in `k8s/deployment.yaml`, or suspend the Flux Kustomization `data-service`.
 - Schema: migrations are forward-only. An older image ignores newer migrations only if they are additive, so never edit or delete a merged migration.
 - WA-1 (V6, docs/100 §12.4): the previous image starts on a V6 database because Flyway ignores applied future migrations (`spring.flyway.ignore-migration-patterns` default `*:future`, not overridden here). Verified in WA-1 phase 1 and pinned by `WebAnalyticsUpgradeIntegrationTest`. Never edit or undo V6; the `webanalytics` schema simply stays. To stop ingest without a data-service change, set `ANALYTICS_COLLECT_ENABLED=false` in furchert-ch (pod delete).
@@ -511,7 +512,7 @@ A token without `netmon:read` must get 403.
 | `ImagePullBackOff` on `main-20260923T000000` | Expected until Flux writes the first real tag (step 6). If it persists, check GHCR visibility (step 3) and the Flux deploy key and ruleset (step 4). |
 | Startup fails with `FlywayValidateException` | A merged migration was edited, or migrations were merged out of order |
 | Every API call answers 500 `code=internal` | auth-service JWKS unreachable (`[auth] token validation unavailable` in the log) |
-| 401 for a fresh furchert-ch token | Wrong `JWT_ISSUER`, the token was minted by another auth-service instance or key, or its `aud` does not contain a value of `spring.security.oauth2.resourceserver.jwt.audiences` (`furchert-ch`) |
+| 401 for a fresh furchert-ch token | Wrong `JWT_ISSUER`, the token was minted by another auth-service instance or key, or its `aud` does not contain `https://data.furchert.ch` (`spring.security.oauth2.resourceserver.jwt.audiences`): a token without a data-service scope, or auth-service is older than the audience release (see "Rollback") |
 | 403 for a furchert-ch token | Token lacks `netmon:read`: the client migration from homelab-auth-service PR #95 (Flyway V6) is not applied, or the scope was not requested |
 | `/status`: `cloudflare-*` with `lastErrorCode=credentials` | `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ZONE_ID` empty (Secret keys missing, or pod not restarted after playbook 59), token revoked/expired, or the token lacks Analytics:Read (firewall events may also need Firewall Services:Read, §4.2) |
 | `/status`: `cloudflare-*` with `lastErrorCode=upstream` | Cloudflare 5xx/unreachable, or GraphQL `errors[]` — the WARN log line `[cloudflare] GraphQL errors: … first=…` names the problem (typically a field not available on the plan) |

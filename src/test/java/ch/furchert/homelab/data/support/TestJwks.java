@@ -33,6 +33,8 @@ import java.util.function.Consumer;
 public final class TestJwks {
 
     public static final String ISSUER = "https://auth.test.local";
+    /** data-service's own name in {@code aud} (docs/054 §2). */
+    public static final String AUDIENCE = "https://data.furchert.ch";
     private static final String KEY_ID = "test-key";
 
     private static final RSAKey SIGNING_KEY = generateKey(KEY_ID);
@@ -49,7 +51,7 @@ public final class TestJwks {
 
     /**
      * A token shaped like auth-service's client-credentials token for the furchert-ch client
-     * (docs/060 §7.5): iss, sub=furchert-ch, aud=furchert-ch, scope=[netmon:read], exp=15 min.
+     * (docs/054 §3): iss, sub=furchert-ch, aud=[furchert-ch, https://data.furchert.ch], scope=[netmon:read], exp=15 min.
      * The customizer may override any claim.
      */
     public static String token(Consumer<JwtClaimsSet.Builder> customizer) {
@@ -70,7 +72,7 @@ public final class TestJwks {
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .subject("furchert-ch")
-                .audience(List.of("furchert-ch"))
+                .audience(List.of("furchert-ch", AUDIENCE))
                 .claim("scope", List.of("netmon:read"))
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(900));

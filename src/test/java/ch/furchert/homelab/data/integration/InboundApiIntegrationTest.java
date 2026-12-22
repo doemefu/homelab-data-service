@@ -302,7 +302,8 @@ class InboundApiIntegrationTest extends AbstractIntegrationTest {
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("forbidden"));
             mockMvc.perform(get(uri).header("Authorization",
-                            "Bearer " + TestJwks.token(c -> c.subject("dominic").claim("role", "ADMIN"))))
+                            "Bearer " + TestJwks.token(c -> c.subject("dominic").claim("role", "ADMIN")
+                                    .claim("scope", List.of("openid")))))
                     .andExpect(status().isForbidden());
         }
     }

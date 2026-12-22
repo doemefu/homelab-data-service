@@ -63,7 +63,7 @@ class RollupEnableBindingTest {
                             Map.of(name, "false")));
             ConfigurationPropertySources.attach(environment);
             NetmonProperties properties = Binder.get(environment).bind("netmon", NetmonProperties.class)
-                    .orElseGet(() -> new NetmonProperties(null, null));
+                    .orElseGet(() -> new NetmonProperties(null));
             assertThat(properties.collectors()).as(name).doesNotContainKey(KEY);
             assertThat(properties.isEnabled(KEY)).as(name).isTrue();
         }

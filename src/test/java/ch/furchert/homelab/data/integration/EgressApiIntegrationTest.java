@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import java.util.List;
 
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.contains;
@@ -175,12 +176,12 @@ class EgressApiIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void withoutTokenIs401AndWithAForeignSubjectIs403() throws Exception {
+    void withoutTokenIs401AndWithoutTheScopeIs403() throws Exception {
         mockMvc.perform(get(URI))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.code").value("unauthorized"));
-        mockMvc.perform(get(URI).header("Authorization", "Bearer " + TestJwks.token(c -> c.subject("grafana"))))
+        mockMvc.perform(get(URI).header("Authorization", "Bearer " + TestJwks.token(c -> c.claim("scope", List.of("openid")))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("forbidden"));
     }

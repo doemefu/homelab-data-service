@@ -35,7 +35,8 @@ class IdTokenRejectionIntegrationTest extends AbstractIntegrationTest {
         Instant now = Instant.now();
         return TestJwks.token(c -> c
                 .subject("dominic")
-                .audience(List.of("furchert-ch"))
+                // A real ID token names only the client; the service audience is added so that azp alone decides.
+                .audience(List.of("furchert-ch", TestJwks.AUDIENCE))
                 .claims(claims -> claims.remove("scope"))
                 .claim("azp", "furchert-ch")
                 .claim("role", "ADMIN")

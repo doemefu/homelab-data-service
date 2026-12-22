@@ -16,10 +16,9 @@ class NetmonPropertiesTest {
     }
 
     @Test
-    void defaultsAllowFurchertChAndEnableEveryCollector() {
+    void defaultsEnableEveryCollector() {
         NetmonProperties properties = bind(Map.of());
 
-        assertThat(properties.api().allowedClients()).containsExactly("furchert-ch");
         assertThat(properties.isEnabled("retention")).isTrue();
     }
 
@@ -29,14 +28,5 @@ class NetmonPropertiesTest {
 
         assertThat(properties.isEnabled("cloudflare-requests")).isFalse();
         assertThat(properties.isEnabled("cloudflare-firewall")).isTrue();
-    }
-
-    @Test
-    void allowlistIsConfigurable() {
-        NetmonProperties properties = bind(Map.of(
-                "netmon.api.allowed-clients[0]", "furchert-ch",
-                "netmon.api.allowed-clients[1]", "other-client"));
-
-        assertThat(properties.api().allowedClients()).containsExactly("furchert-ch", "other-client");
     }
 }
