@@ -8,8 +8,8 @@ Base URL (cluster-internal only): `http://data-service.apps.svc.cluster.local:80
 
 ### Authentication and authorization (§7.5)
 
-- `Authorization: Bearer <JWT>` issued by auth-service. Signature (JWKS), `exp`, `iss` and `aud` are validated; `aud` must contain `furchert-ch` (interim: auth-service sets it to the id of the client that requested the token, doemefu/homelab-auth-service#101). ID tokens (any token with an `azp` claim) are rejected with 401, as in auth-service and device-service.
-- v1 grants access **only** if the token has scope `netmon:read` **and** its `sub` is listed in `netmon.api.allowed-clients` (default `[furchert-ch]`).
+- `Authorization: Bearer <JWT>` issued by auth-service. Signature (JWKS), `exp`, `iss` and `aud` are validated; `aud` must contain `https://data.furchert.ch`, compared exactly (an identifier only; contract `docs/054-access-token-audiences.md` in the `homelab` repo). auth-service writes it into service tokens with a data-service scope; the client id stays in `aud` as well but is not enough. ID tokens (any token with an `azp` claim) are rejected with 401, as in auth-service and device-service.
+- Access is granted if the token has scope `netmon:read` **and** no `ROLE_*` authority (403 otherwise). There is no client list: auth-service decides which client may hold the scope.
 - `ROLE_ADMIN` is **not** accepted. User tokens with `role=ADMIN` are held by several SSO clients (grafana, n8n, litellm, Home Assistant), so accepting them would expose IP-level data to any of those apps.
 - Authorities: the auth-service converter pattern merges `SCOPE_*` (from `scope`) and `ROLE_*` (from `role`).
 
@@ -41,7 +41,7 @@ RFC 9457 `application/problem+json` with `type` (`about:blank`), `title`, `statu
 | 400 | `invalid_window` | `from`/`to` not ISO-8601 instants, or `to - from` not in (0, 30 d] |
 | 400, 405, 406, 415 | `invalid_parameter` | Malformed request: `limit` out of range, malformed `ip` or `cursor`, wrong method or media type |
 | 401 | `unauthorized` | Missing, malformed, expired, wrongly signed, wrong-issuer or wrong-audience token, or an ID token (`azp` present); also carries `WWW-Authenticate: Bearer …` |
-| 403 | `forbidden` | Valid token without `netmon:read` or with a `sub` outside the allowlist |
+| 403 | `forbidden` | Valid token without `netmon:read`, or with a `role` claim |
 | 404 | `not_found` | Unknown path, or `GET /ips/{ip}` for an IP never seen |
 | 500 | `internal` | Unexpected error, or token validation impossible because auth-service's JWKS is unreachable |
 
@@ -214,7 +214,7 @@ Contract: `docs/100-web-analytics.md` §6.1 to §6.3, §7.2, §7.9 (Epic doemefu
 ### Authentication and authorization (§6.1)
 
 - `Authorization: Bearer <JWT>` from auth-service; signature, `exp`, `iss` and `aud` validated and ID tokens rejected as for netmon.
-- Access requires scope `analytics:write` **and** a `sub` in `webanalytics.api.write-clients` (default `[furchert-ch]`) **and** no `ROLE_*` authority. auth-service puts `role` only into user-driven tokens, so the last rule is defence in depth against role-bearing user tokens (for example a username equal to a client id, or a user token that obtained the scope through an authorization-code flow). It is not a positive client-credentials check; that one belongs to doemefu/homelab-auth-service#143.
+- Access requires scope `analytics:write` **and** no `ROLE_*` authority. auth-service puts `role` only into user-driven tokens, so the last rule is defence in depth against role-bearing user tokens (for example a username equal to a client id, or a user token that obtained the scope through an authorization-code flow). It is not a positive client-credentials check; that one belongs to doemefu/homelab-auth-service#143.
 - A write token has no access to `/api/netmon/**` (403), and a `netmon:read` or `analytics:read` token has no access here (403).
 - Token request (one token per scope, never combined):
 
@@ -275,7 +275,7 @@ data-service checks the patterns of furchert-ch's registries (`TRACKED_PATHS`, `
 
 ### `DELETE /api/webanalytics/visitors/{visitorId}` (WA-5, §6.5)
 
-Same access as `POST /events` (`analytics:write`, `sub` in `write-clients`, no `ROLE_*`). Called synchronously by furchert-ch's forget handler (3 attempts, 3 s each).
+Same access as `POST /events` (`analytics:write`, no `ROLE_*`). Called synchronously by furchert-ch's forget handler (3 attempts, 3 s each).
 
 | Status | When |
 |---|---|
@@ -299,7 +299,7 @@ Contract: `docs/100-web-analytics.md` §7.5, §7.6, §7.8, §8.1-§8.5 (rev 3.5;
 
 ### Authentication and authorization (§8.1)
 
-- `GET` only. Access requires scope `analytics:read` **and** a `sub` in `webanalytics.api.read-clients` (default `[furchert-ch]`) **and** no `ROLE_*` authority (defence in depth, as for writes). A write token, a `netmon:read` token or a role-bearing user token gets 403; other methods on a read path get 405; anonymous 401. Every response carries `Cache-Control: no-store` and `Pragma: no-cache`.
+- `GET` only. Access requires scope `analytics:read` **and** no `ROLE_*` authority (defence in depth, as for writes). A write token, a `netmon:read` token or a role-bearing user token gets 403; other methods on a read path get 405; anonymous 401. Every response carries `Cache-Control: no-store` and `Pragma: no-cache`.
 - Token request: `grant_type=client_credentials&scope=analytics:read` (one token per scope).
 
 ### Common rules (§8.1, rev 3.5)
@@ -436,7 +436,6 @@ No other service reads or writes this database.
 
 | Property | Default | Purpose |
 |---|---|---|
-| `netmon.api.allowed-clients` | `[furchert-ch]` | Token `sub` values allowed on `/api/netmon/**` |
 | `netmon.collectors.<name>.enabled` | `true` | Per-collector kill switch |
 | `netmon.cloudflare.groups-page-size` / `firewall-page-size` | `5000` / `1000` | `limit` of queries A/B; lower them if the plan's `maxPageSize` is smaller |
 | `netmon.cloudflare.firewall-max-pages` | `20` | Firewall pages per run |
@@ -458,9 +457,7 @@ No other service reads or writes this database.
 | `netmon.egress.max-rows-per-window` | `2000` | Row cap per hour, kept by bytes sent then connects; exceeding it reports `truncated` |
 | `netmon.egress.pod-cidr` / `service-cidr` / `lan-cidr` | `10.42.0.0/16` / `10.43.0.0/16` / `192.168.1.0/24` | Destination scope `pod` / `service` / `lan`; loopback is `loopback`, everything else `external` |
 | `netmon.scheduling.enabled` | `true` | Turns every `@Scheduled` trigger off (the test suite sets `false`) |
-| `webanalytics.api.write-clients` | `[furchert-ch]` | Token `sub` values allowed on `POST /api/webanalytics/events`; empty admits nobody |
 | `webanalytics.coverage.go-live-date` | unset (empty entry in `application.yaml`) | First day of tracked traffic (`/coverage.baselineFrom`); set in WA-6 with the env var `WEBANALYTICS_COVERAGE_GOLIVEDATE` (`GoLiveDateBindingTest`) |
-| `webanalytics.api.read-clients` | `[furchert-ch]` | Token `sub` values allowed on `GET /api/webanalytics/*`; empty admits nobody |
 | `netmon.collectors.webanalytics-rollup.enabled` | `false` (set explicitly in `application.yaml`) | Rollup kill switch; enabled only after gate N1 with the env var `NETMON_COLLECTORS_WEBANALYTICS_ROLLUP_ENABLED=true`, which binds only because the YAML entry exists (DEPLOYMENT.md "WA-3a rollout") |
 | `webanalytics.timezone` | `Europe/Zurich` | Day boundary of `daily_ingest_stats` and `daily_enquiries` |
 | `webanalytics.ingest.daily-cap` / `hourly-cap` / `visitor-daily-cap` | `10000` / `2500` / `500` | WA-5 caps (≥ 0; 0 caps every batch with analytics events); env `WEBANALYTICS_INGEST_DAILYCAP`, `…_HOURLYCAP`, `…_VISITORDAILYCAP` (`WebAnalyticsCapsBindingTest`) |

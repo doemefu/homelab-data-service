@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** docs/100 §8.1 (rev 3.4): read API needs SCOPE_analytics:read, sub in read-clients, no ROLE_*; GET only. */
+/** docs/100 §8.1 (rev 3.4), docs/054: read API needs SCOPE_analytics:read and no ROLE_*; GET only. */
 class WebAnalyticsReadSecurityIntegrationTest extends AbstractIntegrationTest {
 
     static final String READ_TOKEN = TestJwks.token(c -> c.claim("scope", List.of("analytics:read")));
@@ -46,8 +46,6 @@ class WebAnalyticsReadSecurityIntegrationTest extends AbstractIntegrationTest {
         assertForbidden(mockMvc.perform(get(path).header("Authorization", "Bearer " + WebAnalyticsFixtures.writeToken())));
         assertForbidden(mockMvc.perform(get(path).header("Authorization", "Bearer "
                 + TestJwks.token(c -> c.claim("role", "ADMIN").claim("scope", List.of("analytics:read"))))));
-        assertForbidden(mockMvc.perform(get(path).header("Authorization", "Bearer "
-                + TestJwks.token(c -> c.subject("grafana").claim("scope", List.of("analytics:read"))))));
         mockMvc.perform(post(path).header("Authorization", "Bearer " + READ_TOKEN))
                 .andExpect(status().isMethodNotAllowed());
     }
@@ -56,7 +54,6 @@ class WebAnalyticsReadSecurityIntegrationTest extends AbstractIntegrationTest {
     void otherTokensAre403() throws Exception {
         assertForbidden(read(WebAnalyticsFixtures.writeToken()));
         assertForbidden(read(TestJwks.furchertChClientToken()));
-        assertForbidden(read(TestJwks.token(c -> c.subject("grafana").claim("scope", List.of("analytics:read")))));
         assertForbidden(read(TestJwks.token(c -> c.subject("dominic").claim("role", "ADMIN")
                 .claim("scope", List.of("openid", "analytics:read")))));
         assertForbidden(read(TestJwks.token(c -> c.claim("role", "ADMIN").claim("scope", List.of("analytics:read")))));

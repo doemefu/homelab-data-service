@@ -6,19 +6,17 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.List;
 
 /**
  * {@code webanalytics.*} settings (docs/100 §11).
  *
- * @param api      write-API authorization settings
  * @param timezone day boundary of {@code daily_ingest_stats} and {@code daily_enquiries} (docs/100 §7.2)
  * @param coverage  consent-coverage settings of {@code /api/webanalytics/coverage} (docs/100 §8.2, rev 3.5)
  * @param ingest    WA-5 ingest caps (docs/100 §6.4)
  * @param retention WA-5 raw-event retention (docs/100 §7.7)
  */
 @ConfigurationProperties("webanalytics")
-public record WebAnalyticsProperties(@DefaultValue Api api, @DefaultValue("Europe/Zurich") ZoneId timezone,
+public record WebAnalyticsProperties(@DefaultValue("Europe/Zurich") ZoneId timezone,
                                      @DefaultValue Coverage coverage, @DefaultValue Ingest ingest,
                                      @DefaultValue Retention retention) {
 
@@ -27,8 +25,8 @@ public record WebAnalyticsProperties(@DefaultValue Api api, @DefaultValue("Europ
     }
 
     /** With the shipped ingest caps and retention (for code and tests that do not care about WA-5). */
-    public WebAnalyticsProperties(Api api, ZoneId timezone, Coverage coverage) {
-        this(api, timezone, coverage, new Ingest(Ingest.DEFAULT_DAILY_CAP, Ingest.DEFAULT_HOURLY_CAP,
+    public WebAnalyticsProperties(ZoneId timezone, Coverage coverage) {
+        this(timezone, coverage, new Ingest(Ingest.DEFAULT_DAILY_CAP, Ingest.DEFAULT_HOURLY_CAP,
                 Ingest.DEFAULT_VISITOR_DAILY_CAP), new Retention(Retention.DEFAULT_EVENTS_DAYS));
     }
 
@@ -75,20 +73,5 @@ public record WebAnalyticsProperties(@DefaultValue Api api, @DefaultValue("Europ
      *                   {@code /coverage} compares nothing
      */
     public record Coverage(LocalDate goLiveDate) {
-    }
-
-    /**
-     * @param writeClients token {@code sub} values allowed to call {@code POST /api/webanalytics/events}
-     *                     (default {@code furchert-ch}); an empty list admits nobody
-     * @param readClients  token {@code sub} values allowed to call the read API {@code GET /api/webanalytics/*}
-     *                     (default {@code furchert-ch}); an empty list admits nobody
-     */
-    public record Api(@DefaultValue("furchert-ch") List<String> writeClients,
-                      @DefaultValue("furchert-ch") List<String> readClients) {
-
-        public Api {
-            writeClients = writeClients == null ? List.of() : List.copyOf(writeClients);
-            readClients = readClients == null ? List.of() : List.copyOf(readClients);
-        }
     }
 }

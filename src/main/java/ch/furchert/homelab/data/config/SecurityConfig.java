@@ -1,6 +1,5 @@
 package ch.furchert.homelab.data.config;
 
-import ch.furchert.homelab.data.security.AllowedClientAuthorizationManager;
 import ch.furchert.homelab.data.security.IdTokenRejectingValidator;
 import ch.furchert.homelab.data.security.NoUserRoleAuthorizationManager;
 import ch.furchert.homelab.data.security.ProblemJsonAccessDeniedHandler;
@@ -48,20 +47,19 @@ public class SecurityConfig {
             "/api/webanalytics/audience", "/api/webanalytics/coverage"};
 
     /**
-     * Chain 1: the netmon read API (docs/060 §7.1, §7.5). Stateless JWT resource server; v1 grants
-     * access only if the token has {@code SCOPE_netmon:read} AND its {@code sub} is an allowed client.
-     * {@code ROLE_ADMIN} is deliberately not accepted: user tokens issued to any SSO client carry it.
+     * Chain 1: the netmon read API (docs/060 §7.1, §7.5). Stateless JWT resource server; access needs
+     * {@code SCOPE_netmon:read} AND no {@code ROLE_*} authority (the decoder has already required this service's
+     * audience, docs/054). A role grants nothing here and a role-bearing token is refused, as in chain 3.
      * Every response, including 401/403, is {@code Cache-Control: no-store} because the data is personal.
      * CSRF is not required: bearer tokens travel in the Authorization header, which browsers cannot
      * forge cross-site; ignoringRequestMatchers keeps CodeQL satisfied without calling disable().
      */
     @Bean
     @Order(1)
-    public SecurityFilterChain netmonApiSecurityFilterChain(HttpSecurity http, NetmonProperties properties,
-                                                            JsonMapper jsonMapper) {
+    public SecurityFilterChain netmonApiSecurityFilterChain(HttpSecurity http, JsonMapper jsonMapper) {
         AuthorizationManager<RequestAuthorizationContext> netmonAccess = AuthorizationManagers.allOf(
                 AuthorityAuthorizationManager.hasAuthority(NETMON_READ),
-                new AllowedClientAuthorizationManager(properties.api().allowedClients()));
+                new NoUserRoleAuthorizationManager());
         ProblemJsonAuthenticationEntryPoint entryPoint = new ProblemJsonAuthenticationEntryPoint(jsonMapper);
         ProblemJsonAccessDeniedHandler accessDeniedHandler = new ProblemJsonAccessDeniedHandler(jsonMapper);
 
@@ -105,24 +103,20 @@ public class SecurityConfig {
 
     /**
      * Chain 3: the web analytics API. Writes (docs/100 §6.1; {@code POST /events} and the WA-5
-     * {@code DELETE /visitors/{visitorId}}): {@code SCOPE_analytics:write} AND a {@code sub} in
-     * {@code webanalytics.api.write-clients} AND no {@code ROLE_*} authority. Reads (§8.1, rev 3.4):
-     * {@code SCOPE_analytics:read} AND a {@code sub} in {@code webanalytics.api.read-clients} AND no {@code ROLE_*}
+     * {@code DELETE /visitors/{visitorId}}): {@code SCOPE_analytics:write} AND no {@code ROLE_*} authority. Reads
+     * (§8.1, rev 3.4): {@code SCOPE_analytics:read} AND no {@code ROLE_*}
      * authority (defence in depth against role-bearing user tokens; client-credentials tokens carry no role).
      * Other methods on a known path still need the matching token and then get 405 from MVC. Everything else under
      * the prefix is denied. Headers, problem+json errors, JWKS-failure handling and CSRF as in chain 1.
      */
     @Bean
     @Order(3)
-    public SecurityFilterChain webanalyticsApiSecurityFilterChain(HttpSecurity http, WebAnalyticsProperties properties,
-                                                                  JsonMapper jsonMapper) {
+    public SecurityFilterChain webanalyticsApiSecurityFilterChain(HttpSecurity http, JsonMapper jsonMapper) {
         AuthorizationManager<RequestAuthorizationContext> writeAccess = AuthorizationManagers.allOf(
                 AuthorityAuthorizationManager.hasAuthority(ANALYTICS_WRITE),
-                new AllowedClientAuthorizationManager(properties.api().writeClients()),
                 new NoUserRoleAuthorizationManager());
         AuthorizationManager<RequestAuthorizationContext> readAccess = AuthorizationManagers.allOf(
                 AuthorityAuthorizationManager.hasAuthority(ANALYTICS_READ),
-                new AllowedClientAuthorizationManager(properties.api().readClients()),
                 new NoUserRoleAuthorizationManager());
         ProblemJsonAuthenticationEntryPoint entryPoint = new ProblemJsonAuthenticationEntryPoint(jsonMapper);
         ProblemJsonAccessDeniedHandler accessDeniedHandler = new ProblemJsonAccessDeniedHandler(jsonMapper,

@@ -28,7 +28,7 @@ class CollectorMetricsInitializerTest {
         beans.addBean("noKey", collector("no-key", false, true));
         beans.addBean("noCredentials", collector("no-credentials", true, false));
         ObjectProvider<NetmonCollector> provider = beans.getBeanProvider(NetmonCollector.class);
-        NetmonProperties properties = new NetmonProperties(new NetmonProperties.Api(List.of("furchert-ch")),
+        NetmonProperties properties = new NetmonProperties(
                 Map.of("switched-off", new NetmonProperties.Collector(false)));
 
         new CollectorMetricsInitializer(provider, repository, new CollectorMetrics(registry), properties).registerGauges();

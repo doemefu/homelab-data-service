@@ -205,8 +205,6 @@ class WebAnalyticsEraseIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(content().string(not(containsString(id))));
         erase(id, TestJwks.token(c -> c.claim("scope", List.of("analytics:write")).claim("role", "ADMIN")))
                 .andExpect(status().isForbidden());
-        erase(id, TestJwks.token(c -> c.claim("scope", List.of("analytics:write")).subject("other-client")))
-                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/webanalytics/visitors/" + id).header("Authorization", "Bearer " + writeToken()))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.instance").value(TEMPLATE));

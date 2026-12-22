@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -34,7 +33,7 @@ class CollectorRunnerTest {
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private CollectorRunner runner(Map<String, NetmonProperties.Collector> toggles) {
-        NetmonProperties properties = new NetmonProperties(new NetmonProperties.Api(List.of("furchert-ch")), toggles);
+        NetmonProperties properties = new NetmonProperties(toggles);
         return new CollectorRunner(repository, properties, metrics, clock);
     }
 

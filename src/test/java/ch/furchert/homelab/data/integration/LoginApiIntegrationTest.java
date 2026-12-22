@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.aMapWithSize;
@@ -245,13 +246,13 @@ class LoginApiIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void withoutTokenIs401AndWithAForeignSubjectIs403() throws Exception {
+    void withoutTokenIs401AndWithoutTheScopeIs403() throws Exception {
         for (String uri : new String[] {SUMMARY, EVENTS}) {
             mockMvc.perform(get(uri))
                     .andExpect(status().isUnauthorized())
                     .andExpect(header().string("Cache-Control", "no-store"))
                     .andExpect(jsonPath("$.code").value("unauthorized"));
-            mockMvc.perform(get(uri).header("Authorization", "Bearer " + TestJwks.token(c -> c.subject("grafana"))))
+            mockMvc.perform(get(uri).header("Authorization", "Bearer " + TestJwks.token(c -> c.claim("scope", List.of("openid")))))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("forbidden"));
         }
