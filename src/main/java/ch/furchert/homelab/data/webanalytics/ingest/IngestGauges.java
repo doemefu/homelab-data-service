@@ -15,7 +15,8 @@ import java.time.Instant;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * The WA-5 ingest gauges (docs/100 §7.9) and the last-event gauge. {@code webanalytics_ingest_capped} (1 from a capped batch until its
+ * The WA-5 ingest gauges (docs/100 §7.9) and the last-event gauge.
+ * {@code webanalytics_ingest_capped} (1 from a capped batch until its
  * {@code retryAt}, evaluated at scrape time, so it returns to 0 without traffic) and {@code webanalytics_events_today}
  * are registered at startup. {@code webanalytics_raw_table_bytes} = {@code pg_total_relation_size} of
  * {@code webanalytics.events} (heap, indexes, TOAST), measured at startup and every 15 minutes; it is registered on
