@@ -40,7 +40,7 @@ The analytical data plane of the homelab (ADR 0002, `../docs/adr/0002-network-te
 | Component | Version |
 |-----------|---------|
 | Java | 25 |
-| Spring Boot | 4.1.1 (Tomcat override 11.0.25, as in the siblings) |
+| Spring Boot | 4.2.0 (Tomcat override 11.0.30, as in the siblings) |
 | Data access | `spring-boot-starter-jdbc` (`JdbcClient`), Flyway, PostgreSQL driver 42.7.13 |
 | Security | `spring-boot-starter-security-oauth2-resource-server` (JWKS + issuer) |
 | Metrics | `micrometer-registry-prometheus` (Boot BOM) |
