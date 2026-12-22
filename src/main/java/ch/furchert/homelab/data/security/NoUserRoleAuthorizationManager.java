@@ -10,7 +10,7 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 import java.util.function.Supplier;
 
 /**
- * Denies any authentication that holds a {@code ROLE_*} authority (docs/100 §6.1). auth-service adds the
+ * Denies any authentication that holds a {@code ROLE_*} authority (docs/100 §6.1; used on both APIs). auth-service adds the
  * {@code role} claim only to user-driven tokens, never to client-credentials tokens, so this is defence in
  * depth against role-bearing user tokens: for example a user whose username equals a registered client id,
  * or a user token that obtained a service scope through an authorization-code flow. It is not a positive

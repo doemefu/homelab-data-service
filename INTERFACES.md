@@ -9,7 +9,7 @@ Base URL (cluster-internal only): `http://data-service.apps.svc.cluster.local:80
 ### Authentication and authorization (§7.5)
 
 - `Authorization: Bearer <JWT>` issued by auth-service. Signature (JWKS), `exp`, `iss` and `aud` are validated; `aud` must contain `https://data.furchert.ch`, compared exactly (an identifier only; contract `docs/054-access-token-audiences.md` in the `homelab` repo). auth-service writes it into service tokens with a data-service scope; the client id stays in `aud` as well but is not enough. ID tokens (any token with an `azp` claim) are rejected with 401, as in auth-service and device-service.
-- Access is granted if the token has scope `netmon:read`. There is no client list: auth-service decides which client may hold the scope.
+- Access is granted if the token has scope `netmon:read` **and** no `ROLE_*` authority (403 otherwise). There is no client list: auth-service decides which client may hold the scope.
 - `ROLE_ADMIN` is **not** accepted. User tokens with `role=ADMIN` are held by several SSO clients (grafana, n8n, litellm, Home Assistant), so accepting them would expose IP-level data to any of those apps.
 - Authorities: the auth-service converter pattern merges `SCOPE_*` (from `scope`) and `ROLE_*` (from `role`).
 
@@ -41,7 +41,7 @@ RFC 9457 `application/problem+json` with `type` (`about:blank`), `title`, `statu
 | 400 | `invalid_window` | `from`/`to` not ISO-8601 instants, or `to - from` not in (0, 30 d] |
 | 400, 405, 406, 415 | `invalid_parameter` | Malformed request: `limit` out of range, malformed `ip` or `cursor`, wrong method or media type |
 | 401 | `unauthorized` | Missing, malformed, expired, wrongly signed, wrong-issuer or wrong-audience token, or an ID token (`azp` present); also carries `WWW-Authenticate: Bearer …` |
-| 403 | `forbidden` | Valid token without `netmon:read` |
+| 403 | `forbidden` | Valid token without `netmon:read`, or with a `role` claim |
 | 404 | `not_found` | Unknown path, or `GET /ips/{ip}` for an IP never seen |
 | 500 | `internal` | Unexpected error, or token validation impossible because auth-service's JWKS is unreachable |
 

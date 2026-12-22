@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * docs/060 §7.5, docs/054: /api/netmon/** needs this service's audience and SCOPE_netmon:read.
+ * docs/060 §7.5, docs/054: /api/netmon/** needs this service's audience, SCOPE_netmon:read and no ROLE_*.
  * Every token here is a real RS256 JWT verified against the test JWKS.
  */
 class NetmonSecurityIntegrationTest extends AbstractIntegrationTest {
@@ -80,6 +80,16 @@ class NetmonSecurityIntegrationTest extends AbstractIntegrationTest {
         String token = TestJwks.token(c -> c.claim("role", "ADMIN").claim("scope", List.of("openid")));
         mockMvc.perform(get(STATUS).header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void netmonReadTokenWithARole_is403() throws Exception {
+        // Right audience and scope (the TestJwks defaults): the role alone decides.
+        String token = TestJwks.token(c -> c.claim("role", "ADMIN"));
+        mockMvc.perform(get(STATUS).header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("forbidden"))
+                .andExpect(header().string("Cache-Control", "no-store"));
     }
 
     @Test

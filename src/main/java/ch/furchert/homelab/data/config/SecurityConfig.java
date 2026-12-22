@@ -48,8 +48,8 @@ public class SecurityConfig {
 
     /**
      * Chain 1: the netmon read API (docs/060 §7.1, §7.5). Stateless JWT resource server; access needs
-     * {@code SCOPE_netmon:read} (the decoder has already required this service's audience, docs/054).
-     * {@code ROLE_ADMIN} is deliberately not accepted: user tokens issued to any SSO client carry it.
+     * {@code SCOPE_netmon:read} AND no {@code ROLE_*} authority (the decoder has already required this service's
+     * audience, docs/054). A role grants nothing here and a role-bearing token is refused, as in chain 3.
      * Every response, including 401/403, is {@code Cache-Control: no-store} because the data is personal.
      * CSRF is not required: bearer tokens travel in the Authorization header, which browsers cannot
      * forge cross-site; ignoringRequestMatchers keeps CodeQL satisfied without calling disable().
@@ -57,12 +57,15 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain netmonApiSecurityFilterChain(HttpSecurity http, JsonMapper jsonMapper) {
+        AuthorizationManager<RequestAuthorizationContext> netmonAccess = AuthorizationManagers.allOf(
+                AuthorityAuthorizationManager.hasAuthority(NETMON_READ),
+                new NoUserRoleAuthorizationManager());
         ProblemJsonAuthenticationEntryPoint entryPoint = new ProblemJsonAuthenticationEntryPoint(jsonMapper);
         ProblemJsonAccessDeniedHandler accessDeniedHandler = new ProblemJsonAccessDeniedHandler(jsonMapper);
 
         http
                 .securityMatcher("/api/netmon/**")
-                .authorizeHttpRequests(auth -> auth.anyRequest().hasAuthority(NETMON_READ))
+                .authorizeHttpRequests(auth -> auth.anyRequest().access(netmonAccess))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
