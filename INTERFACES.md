@@ -235,7 +235,7 @@ Body: `{"events": [...], "edgeDrops": {...}}` with exactly the §6.2 shapes: 28 
 | 200 | Envelope valid: `{"accepted": n, "duplicates": n, "rejected": n, "capped": false}` |
 | 429 (WA-5) | A cap would be exceeded: `{"accepted": 0, "duplicates": 0, "rejected": 0, "capped": true, "capScope": "hour" \| "day", "retryAt": "2026-11-09T13:00:00Z"}` (`application/json`, not a problem document); see "Caps" below |
 | 400 `invalid_parameter` | Not JSON, unknown, duplicate or missing key, wrong JSON type (no coercion between numbers, strings and booleans), nesting > 8, a string > 512 characters, `events`/`edgeDrops` null, an `edgeDrops` count null or outside 0..1 000 000 |
-| 401 / 403 | Token missing or invalid / scope, `sub` or `ROLE_*` rule not met |
+| 401 / 403 | Token missing or invalid (including a wrong audience) / scope or `ROLE_*` rule not met |
 | 405 `invalid_parameter` | Any method but `POST` (with a write token; without one 401) |
 | 413 `invalid_parameter` | Body > 64 KiB (Content-Length, or counted while reading a chunked body), or more than 200 events (furchert-ch splits the batch on 413) |
 | 415 `invalid_parameter` | Content type not `application/json` |
