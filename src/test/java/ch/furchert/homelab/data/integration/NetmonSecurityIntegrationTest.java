@@ -84,7 +84,8 @@ class NetmonSecurityIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void netmonScopeForForeignClient_is403() throws Exception {
-        String token = TestJwks.token(c -> c.subject("grafana").audience(List.of("grafana")));
+        // The audience passes (a foreign one is a 401, AudienceIntegrationTest), so the sub allowlist decides.
+        String token = TestJwks.token(c -> c.subject("grafana"));
         mockMvc.perform(get(STATUS).header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("forbidden"));

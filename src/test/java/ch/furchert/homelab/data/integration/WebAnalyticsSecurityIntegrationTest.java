@@ -65,7 +65,8 @@ class WebAnalyticsSecurityIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void writeScopeForForeignClient_is403() throws Exception {
-        assertForbidden(postWith(TestJwks.token(c -> c.subject("grafana").audience(List.of("grafana"))
+        // The audience passes (a foreign one is a 401, AudienceIntegrationTest), so the sub allowlist decides.
+        assertForbidden(postWith(TestJwks.token(c -> c.subject("grafana")
                 .claim("scope", List.of("analytics:write")))));
     }
 

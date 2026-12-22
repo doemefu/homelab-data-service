@@ -25,6 +25,10 @@ spring:
           # (docs/060 §7.5).
           jwk-set-uri: ${JWKS_URI:http://localhost:8080/oauth2/jwks}
           issuer-uri: ${JWT_ISSUER:https://auth.furchert.ch}
+          # Only tokens issued to furchert-ch are accepted, on both APIs (#25). Interim: auth-service sets aud to the
+          # requesting client's id, not to a resource audience (doemefu/homelab-auth-service#101). A comma-separated
+          # list accepts any of its values: add the new audience here BEFORE auth-service starts to issue it.
+          audiences: furchert-ch
 
   # docs/060 §4.1: every collector runs on the Boot-managed scheduler.
   task:
