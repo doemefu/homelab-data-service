@@ -198,7 +198,7 @@ WA-1 adds the migration `V6__webanalytics_ingest` (schema `webanalytics`, three 
 
 | Symptom | Likely cause |
 |---|---|
-| 403 for the furchert-ch write token | Token requested without `scope=analytics:write`, or auth-service V10 (doemefu/homelab-auth-service#142) not applied; a token with a `role` claim (user token) is always refused |
+| 403 for the furchert-ch write token | Token requested with another data-service scope instead of `analytics:write`, or it carries a `role` claim. Without any data-service scope (or a user token) the answer is 401, because the audience is missing. Without auth-service V10 (doemefu/homelab-auth-service#142) the client cannot request the scope at all |
 | 413 on `POST /api/webanalytics/events` | Batch over 64 KiB or more than 200 events; furchert-ch splits and retries |
 | 400 for every batch | furchert-ch serialises a shape that differs from docs/100 §6.2 (missing or extra key, wrong JSON type); compare with `src/test/resources/webanalytics/c13-fixtures.json` |
 | 500 with `[webanalytics] batch write failed: <class>` | Database unavailable, the 2 s statement timeout, or (a bug) a row that passed validation but hit a V6 CHECK; the log names only the exception class |
@@ -227,7 +227,7 @@ WA-3a adds the migration `V7__webanalytics_core_aggregates` (nine tables, additi
 | `/status`: `webanalytics-rollup` `lastErrorCode=partial` | Another session held the rollup's advisory lock; the run stopped and the next run continues |
 | `/status`: `webanalytics-rollup` `lastErrorCode=internal`, `consecutiveFailures` > 0 | A day failed (statement timeout, database error); the log names only the exception class; the next run retries the same days |
 | `lastCompleteDay` stays the day before yesterday after 07:30 | Spring-forward day (the close moves to 08:15) or the 07:30 run failed; the next 01:12 run finalises it |
-| 403 for the furchert-ch read token | Token requested without `scope=analytics:read`, or a role-bearing user token |
+| 403 for the furchert-ch read token | Token requested with another data-service scope instead of `analytics:read`, or it carries a `role` claim. Without any data-service scope (or a user token) the answer is 401, because the audience is missing |
 
 ## WA-3b rollout (#55): paths, funnels, audience, coverage
 
@@ -485,7 +485,7 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:8082/api/netmon/status       
 curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" localhost:8082/api/netmon/status   # 200
 ```
 
-A token without `netmon:read` must get 403.
+A token with another data-service scope instead of `netmon:read` (for example `analytics:read`) must get 403. A token without any data-service scope gets 401, because its `aud` lacks `https://data.furchert.ch`.
 
 ## Rollback
 
@@ -513,7 +513,7 @@ A token without `netmon:read` must get 403.
 | Startup fails with `FlywayValidateException` | A merged migration was edited, or migrations were merged out of order |
 | Every API call answers 500 `code=internal` | auth-service JWKS unreachable (`[auth] token validation unavailable` in the log) |
 | 401 for a fresh furchert-ch token | Wrong `JWT_ISSUER`, the token was minted by another auth-service instance or key, or its `aud` does not contain `https://data.furchert.ch` (`spring.security.oauth2.resourceserver.jwt.audiences`): a token without a data-service scope, or auth-service is older than the audience release (see "Rollback") |
-| 403 for a furchert-ch token | Token lacks `netmon:read`: the client migration from homelab-auth-service PR #95 (Flyway V6) is not applied, or the scope was not requested |
+| 403 for a furchert-ch token | Token carries another data-service scope but not `netmon:read` (the scope was not requested, or the client migration from homelab-auth-service PR #95, Flyway V6, is not applied), or it carries a `role` claim |
 | `/status`: `cloudflare-*` with `lastErrorCode=credentials` | `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ZONE_ID` empty (Secret keys missing, or pod not restarted after playbook 59), token revoked/expired, or the token lacks Analytics:Read (firewall events may also need Firewall Services:Read, §4.2) |
 | `/status`: `cloudflare-*` with `lastErrorCode=upstream` | Cloudflare 5xx/unreachable, or GraphQL `errors[]` — the WARN log line `[cloudflare] GraphQL errors: … first=…` names the problem (typically a field not available on the plan) |
 | `/status`: `lastErrorCode=rate_limited` | Cloudflare 429; runs back off exponentially up to 30 min |
